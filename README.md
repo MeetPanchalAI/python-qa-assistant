@@ -1,8 +1,10 @@
 # Python Q&A Assistant 🐍
 
-A retrieval-augmented generation (RAG) service that answers Python programming
-questions, **grounded** in the [Stack Overflow Python Q&A dataset](https://www.kaggle.com/datasets/stackoverflow/pythonquestions)
-and built with **FastAPI** + **LangChain** + **Claude**.
+An **agentic Python tutor** that answers questions **grounded** in the
+[Stack Overflow Python Q&A dataset](https://www.kaggle.com/datasets/stackoverflow/pythonquestions),
+built with **FastAPI** + **LangGraph** + **Claude**. It's a tutor that *happens to use*
+Stack Overflow, not a search engine over it: one agent decides when to search, whether
+the hits are good enough, whether to search again, and how to teach.
 
 > **Live demo:** _add your deployed URL here_ → e.g. `https://python-qa-assistant.onrender.com/docs`
 
@@ -13,13 +15,23 @@ and built with **FastAPI** + **LangChain** + **Claude**.
 ```
 Kaggle CSVs ──▶ ingestion (pair Q+top answer, clean, chunk, embed) ──▶ Chroma (persisted)
                                                                               │
-client ──POST /ask──▶ FastAPI ──▶ retrieve top-k ──▶ grounded prompt ──▶ Claude ──▶ answer + sources
+client ──POST /ask {question, conversation_id}──▶ FastAPI ──▶ PythonTutorAgent (LangGraph):
+
+   prepare ─▶ agent ──(search again? cap MAX_SEARCHES)──▶ search_corpus ─▶ agent
+                 └──────────── ready ────────────▶ finalize ─▶ Unblock / Understand / Grow
 ```
 
+- **One agent, one tool.** A LangGraph `StateGraph` loop with a single `search_corpus`
+  tool — no router/grader/verifier; intent, sufficiency, honesty, scope and safety are
+  all the agent's own reasoning.
+- **Teaching answers.** Structured as **Unblock → Understand → Grow** with `confidence`,
+  a `grounded` flag, and citations derived from the docs actually retrieved (never
+  hallucinated).
+- **Conversation memory.** Multi-turn chat persisted per `conversation_id` via LangGraph's
+  SQLite checkpointer.
 - **Local embeddings** (`all-MiniLM-L6-v2`) — free, on-CPU, no API cost per query.
 - **Chroma** persisted vector store — built offline, read at serving time.
-- **Claude** (`langchain-anthropic`) generates the answer, constrained to the
-  retrieved context with `[n]` citations.
+- **Claude** (`langchain-anthropic`) powers the reasoning loop and the structured answer.
 
 Full design notes in [`docs/architecture.md`](docs/architecture.md).
 
@@ -27,10 +39,11 @@ Full design notes in [`docs/architecture.md`](docs/architecture.md).
 
 ```
 app/
-  main.py            # FastAPI app + lifespan-loaded pipeline
+  main.py            # FastAPI app + lifespan-loaded agent
   config.py          # env-driven settings (single source of truth)
   api/               # routes (/ask, /health) + Pydantic schemas
-  rag/               # embeddings, vectorstore, retriever, prompts, generator, pipeline
+  agent/             # LangGraph loop: graph, state, tools, prompts, schema, sources
+  rag/               # embeddings, vectorstore, retriever, prompts, generator
   ingestion/         # CSV loader, HTML cleaning/pairing, index builder
   core/              # logging
 scripts/             # ingest.py (build index), smoke_test.py (8+ test queries)
@@ -56,10 +69,15 @@ cp .env.example .env        # then add your ANTHROPIC_API_KEY
 # 4. Build the vector index (offline, one-time)
 python -m scripts.ingest
 
-# 5. Run the API
+# 5. Run the API + chat UI
 uvicorn app.main:app --reload
-#    → http://localhost:8000/docs
+#    → http://localhost:8000        (chat interface)
+#    → http://localhost:8000/docs   (OpenAPI)
 ```
+
+A minimal, dependency-free **chat UI** is served at `/` (vanilla HTML/CSS/JS in
+`app/static/`): it threads the conversation via `conversation_id` and renders the
+agent's Unblock → Understand → Grow answer with confidence, grounding, and sources.
 
 `Makefile` shortcuts: `make install`, `make ingest`, `make run`, `make test`, `make smoke`.
 
@@ -69,23 +87,39 @@ uvicorn app.main:app --reload
 ```bash
 curl -s -X POST localhost:8000/ask \
   -H 'content-type: application/json' \
-  -d '{"question": "How do I read a JSON file in Python?", "top_k": 4}' | jq
+  -d '{"question": "How do I read a JSON file in Python?"}' | jq
 ```
 ```json
 {
-  "answer": "Use json.load with an open file handle ... [1]",
+  "answer": {
+    "unblock": "Use json.load with an open file handle ...",
+    "understand": "json.load parses a file object; json.loads parses a string ...",
+    "grow": "Prefer a context manager; for large files consider streaming ..."
+  },
+  "answer_markdown": "## Unblock\n\nUse json.load ...",
+  "confidence": "high",
+  "grounded": true,
   "sources": [
     {"question_id": 12345, "title": "Reading JSON in Python",
-     "score": 87, "url": "https://stackoverflow.com/questions/12345",
+     "score": 87, "date": null, "url": "https://stackoverflow.com/questions/12345",
      "snippet": "..."}
   ],
-  "model": "claude-opus-4-8"
+  "needs_clarification": null,
+  "conversation_id": "5f2c...",
+  "model": "claude-sonnet-4-6"
 }
+```
+
+**Multi-turn:** pass the returned `conversation_id` back on the next `/ask` to continue
+the conversation (the agent remembers prior turns):
+```bash
+curl -s -X POST localhost:8000/ask -H 'content-type: application/json' \
+  -d '{"question": "And how do I write it back?", "conversation_id": "5f2c..."}' | jq
 ```
 
 ### `GET /health`
 ```json
-{ "status": "ok", "index_ready": true, "model": "claude-opus-4-8" }
+{ "status": "ok", "index_ready": true, "model": "claude-sonnet-4-6" }
 ```
 Returns `status: "degraded"` if the index hasn't been built yet.
 
@@ -119,7 +153,9 @@ All settings are env vars (see [`.env.example`](.env.example)). Key ones:
 | Var | Default | Purpose |
 |-----|---------|---------|
 | `ANTHROPIC_API_KEY` | — | Claude API key (required for generation) |
-| `LLM_MODEL` | `claude-opus-4-8` | Generation model; use `claude-haiku-4-5` for lower cost |
+| `AGENT_MODEL` | `claude-haiku-4-5` | Cheap model for the agent's routing/search decisions |
+| `ANSWER_MODEL` | `claude-sonnet-4-6` | Mid-tier model for the taught answer (Opus avoided for cost) |
+| `MAX_SEARCHES` | `3` | Cap on `search_corpus` calls per turn |
 | `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Local embedding model |
 | `TOP_K` | `4` | Passages retrieved per query |
 | `MAX_QUESTIONS` | `20000` | Corpus cap for fast local index builds (`0` = all) |

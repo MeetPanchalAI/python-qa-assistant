@@ -10,15 +10,15 @@ venv/
 # Env / secrets
 .env
 
-# Data + built artifacts (never commit the dataset or the index)
-data/raw/
-data/chroma/
+# Data + built artifacts (dataset, vector index, conversation memory — all derived/runtime)
+data/
 *.csv
 
 # Models cache
 .cache/
 
-# OS / editor
+# OS / editor / local agent settings
 .DS_Store
 .idea/
 .vscode/
+.claude/

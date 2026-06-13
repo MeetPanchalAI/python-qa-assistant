@@ -7,13 +7,15 @@ collection; `index_exists` lets the API report readiness without loading models.
 
 import os
 
-from langchain_chroma import Chroma
-
 from app.config import get_settings
 from app.rag.embeddings import get_embeddings
 
 
-def open_vectorstore() -> Chroma:
+def open_vectorstore():
+    # Imported lazily so a cheap index_exists() check (and module import) doesn't
+    # pull in chromadb/embeddings.
+    from langchain_chroma import Chroma
+
     settings = get_settings()
     return Chroma(
         collection_name=settings.chroma_collection,

@@ -38,8 +38,10 @@ def main() -> None:
                 continue
             body = resp.json()
             srcs = ", ".join(s["url"] for s in body["sources"][:3])
+            summary = body.get("needs_clarification") or body["answer"]["unblock"]
             print(f"[{i}] {q}")
-            print(f"  answer: {body['answer'][:300]}")
+            print(f"  confidence={body['confidence']} grounded={body['grounded']}")
+            print(f"  answer: {summary[:300]}")
             print(f"  sources: {srcs}\n")
 
 

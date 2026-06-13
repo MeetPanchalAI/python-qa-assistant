@@ -3,7 +3,7 @@
 from langchain_core.documents import Document
 
 from app.ingestion.preprocess import html_to_text
-from app.rag.prompts import build_user_prompt, format_context
+from app.rag.prompts import format_context
 
 
 def test_html_to_text_strips_markup():
@@ -23,9 +23,3 @@ def test_format_context_numbers_sources():
 
 def test_format_context_handles_empty():
     assert "no relevant" in format_context([]).lower()
-
-
-def test_build_user_prompt_includes_question():
-    prompt = build_user_prompt("How to reverse a list?", [])
-    assert "How to reverse a list?" in prompt
-    assert "Context:" in prompt

@@ -13,6 +13,10 @@ langchain-chroma>=0.1.4
 langchain-huggingface>=0.1
 langchain-text-splitters>=0.3
 
+# --- Agent (LangGraph) + conversation memory ---
+langgraph>=0.2
+langgraph-checkpoint-sqlite>=2.0
+
 # --- Vector store + embeddings ---
 chromadb>=0.5
 sentence-transformers>=3.0

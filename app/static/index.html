@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PyTutor · Python Q&A</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/atom-one-dark.min.css" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐍</text></svg>" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">🐍</span>
+        <div class="brand-text">
+          <h1>PyTutor</h1>
+          <p>A Python tutor grounded in Stack Overflow</p>
+        </div>
+      </div>
+      <button id="new-chat" class="ghost-btn" title="Start a new conversation">
+        <span>＋</span> New chat
+      </button>
+    </header>
+
+    <main id="thread" class="thread">
+      <!-- Empty state -->
+      <section id="welcome" class="welcome">
+        <div class="welcome-card">
+          <span class="welcome-emoji">👋</span>
+          <h2>Ask me anything about Python</h2>
+          <p>I'll teach it — not just look it up. I search a Stack Overflow corpus,
+             reason over what I find, and explain it as <b>Unblock → Understand → Grow</b>.</p>
+          <div class="examples" id="examples">
+            <button class="chip">How do I read a JSON file in Python?</button>
+            <button class="chip">What's the difference between a list and a tuple?</button>
+            <button class="chip">My code raises KeyError — why?</button>
+            <button class="chip">When should I use a list comprehension?</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="composer">
+      <div class="composer-inner">
+        <textarea id="input" rows="1" placeholder="Ask a Python question…" autofocus></textarea>
+        <button id="send" class="send-btn" title="Send (Enter)" aria-label="Send">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a1 1 0 0 0-1.39 1.2L4 11l11 1-11 1-1.99 6.2a1 1 0 0 0 1.39 1.2z"/></svg>
+        </button>
+      </div>
+      <p class="hint">Enter to send · Shift+Enter for a new line</p>
+    </footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
