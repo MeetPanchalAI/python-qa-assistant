@@ -1,0 +1,18 @@
+# Render.com blueprint (one option for the deployment bonus).
+# The Chroma index must be built and available — either bake it into the image
+# during a build step, or attach a persistent disk and run ingestion once.
+services:
+  - type: web
+    name: python-qa-assistant
+    runtime: docker
+    plan: free
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false        # set in the Render dashboard (secret)
+      - key: LLM_MODEL
+        value: claude-opus-4-8
+    disk:
+      name: chroma-index
+      mountPath: /app/data/chroma
+      sizeGB: 1
+    healthCheckPath: /health

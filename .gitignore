@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Env / secrets
+.env
+
+# Data + built artifacts (never commit the dataset or the index)
+data/raw/
+data/chroma/
+*.csv
+
+# Models cache
+.cache/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

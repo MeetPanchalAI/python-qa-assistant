@@ -1,0 +1,18 @@
+[project]
+name = "python-qa-assistant"
+version = "0.1.0"
+description = "RAG-based Q&A assistant for Python questions, grounded in Stack Overflow data."
+requires-python = ">=3.10"
+readme = "README.md"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "-q"
